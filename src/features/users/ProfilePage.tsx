@@ -213,6 +213,7 @@ function ProfilePage() {
                     <UserDetailCard
                         user={user}
                         showButtons={false}
+                        pictureFetchMode="me"
                         onPictureFileSelected={handlePictureChange}
                         pictureUploading={uploadingPicture}
                         pictureError={pictureError}

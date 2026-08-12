@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { UserDTO } from '../../types/users'
 import { useAuth } from '../auth/AuthContext'
-import { getUserPictureUrl } from '../../api/usersApi'
+import { getMyPictureUrl, getUserPictureUrl } from '../../api/usersApi'
 import { HideDetailButton } from '../../components/HideDetailButton'
 import { formatDate } from '../../utils/date'
 import '../../styles/common.css'
@@ -18,6 +18,7 @@ interface UserDetailCardProps {
   onPictureFileSelected?: (file: File) => void
   pictureUploading?: boolean
   pictureError?: string | null
+  pictureFetchMode?: 'me' | 'userId'
 }
 
 /**
@@ -35,19 +36,34 @@ export function UserDetailCard({
   onPictureFileSelected,
   pictureUploading = false,
   pictureError = null,
+  pictureFetchMode = 'userId',
 }: UserDetailCardProps) {
   const { token } = useAuth()
   const [pictureUrl, setPictureUrl] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!token || user.id == null) return
+    if (!token) {
+      setPictureUrl(null)
+      return
+    }
+    if (pictureFetchMode === 'userId' && user.id == null) {
+      setPictureUrl(null)
+      return
+    }
+
     let cancelled = false
-    getUserPictureUrl(user.id, token)
+
+    const fetchPicture = pictureFetchMode === 'me'
+      ? getMyPictureUrl(token)
+      : getUserPictureUrl(user.id as number, token)
+
+    fetchPicture
       .then((url) => { if (!cancelled) setPictureUrl(url) })
       .catch(() => { if (!cancelled) setPictureUrl(null) }) // p.ej. 501 en local: sin foto, sin error visible
+
     return () => { cancelled = true }
-  }, [user.id, token])
+  }, [pictureFetchMode, user.id, token])
 
   const fullLastName = [user.lastName, user.secondLastName].filter(Boolean).join(' ')
 
